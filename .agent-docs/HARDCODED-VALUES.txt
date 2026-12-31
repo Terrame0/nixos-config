@@ -82,10 +82,10 @@ host, sundry, flake-file-tree и design-tokens (раньше был config).
       через nix.nix (в args импорта добавлен host). Ни IFD, ни машинно-зависимости.
       См. theme-source.md (тот же канал host/theme -> дотфайлы).
 
-9) src/applications/user[m:usr]/{alacritty,kitty}.nix
-   config.style.palette.X -> design-tokens.palette.X.
-   config.style.font.mono -> design-tokens.font.family.mono.
-   Захардкожен только размер шрифта (14).
+9) src/applications/user[m:usr]/foot.nix
+   design-tokens.palette.X -> цвета 6-значным hex без '#' (foot не принимает '#').
+   design-tokens.font.family.mono -> [main].font.
+   Захардкожены только размер шрифта (14) и отступ (8x8).
 
 
 ================================================================

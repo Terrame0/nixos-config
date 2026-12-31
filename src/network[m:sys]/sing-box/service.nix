@@ -29,6 +29,9 @@ in {
     after = ["network-online.target"];
     wants = ["network-online.target"];
     wantedBy = ["multi-user.target"];
+    # -- nixos-cli's activate puts changed services only in the start list,
+    # - so the default stop-then-start path never stops the old process
+    stopIfChanged = false;
     serviceConfig = {
       Type = "simple";
       ExecStartPre = lib.getExe update-script;

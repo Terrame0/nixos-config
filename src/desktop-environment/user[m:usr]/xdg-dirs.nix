@@ -4,7 +4,7 @@
   ...
 }: let
   mk-path = suffix:
-    sundry.vfs.path.get.str
+    sundry.str.join-with "/"
     [config.home.homeDirectory suffix];
 in {
   xdg.userDirs = {

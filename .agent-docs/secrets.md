@@ -56,4 +56,4 @@ The script then reads `$CREDENTIALS_DIRECTORY/sub-url` and `$CREDENTIALS_DIRECTO
 1. `sops "src/security[m:sys]/secrets/<file>.yaml"` — add the key under an existing or new YAML file.
 2. Reference it as `config.sops.secrets."<file-stem>/<key>".path` — no declaration needed; `sops.nix` picks it up from the file.
 3. For a service, wire that path through `LoadCredential` and read `$CREDENTIALS_DIRECTORY/<name>`.
-4. `git add` the YAML file (a flake only sees git-tracked files) and `nixos-rebuild switch`.
+4. `git add` the YAML file (a flake only sees git-tracked files) and `nixos switch`.

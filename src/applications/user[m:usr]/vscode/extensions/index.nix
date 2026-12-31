@@ -55,12 +55,16 @@ in {
       "jebbs.plantuml"
 
       # -- todo management
-      "tootone.org-mode"
+      "gruntfuggly.todo-tree"
+
+      # -- markdown
+      "yzhang.markdown-all-in-one"
     ];
 
   home.packages = with pkgs; [
     # -- needed for plantuml rendering to work
     jdk
     graphviz
+    plantuml
   ];
 }

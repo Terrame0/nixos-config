@@ -56,7 +56,6 @@
 
       # -- GTK / GLib
       glib
-      gtk2
       gtk3
       pango
       cairo
@@ -67,7 +66,6 @@
       gsettings-desktop-schemas
       libnotify
       librsvg
-      gnome2.GConf
 
       # -- audio / video
       pipewire
@@ -110,18 +108,9 @@
       # -- Vulkan
       vulkan-loader
 
-      # -- indicators / legacy GTK
-      libappindicator-gtk2
-      libdbusmenu-gtk2
-      libindicator-gtk2
-      libcanberra
-      libcaca
-      libgcrypt
-
       # -- image formats
       libjpeg
       libpng
-      libpng12
       libtiff
       pixman
 
@@ -131,6 +120,9 @@
       libmikmod
       libudev0-shim
       libxkbcommon
+      libcanberra
+      libcaca
+      libgcrypt
 
       # -- legacy / compatibility
       libxcrypt

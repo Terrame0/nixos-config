@@ -17,10 +17,15 @@
   "workbench.tree.indent" = 20;
   "editor.bracketPairColorization.enabled" = true;
   "editor.guides.bracketPairs" = true;
+  "workbench.activityBar.location" = "top";
+  "workbench.activityBar.autoHide" = true;
 
   # -- window
   "window.titleBarStyle" = "custom";
   "window.menuBarVisibility" = "classic";
+
+  # -- modern UI
+  "workbench.experimental.modernUI" = false;
 
   # -- syntax theming
   "editor.semanticHighlighting.enabled" = false;

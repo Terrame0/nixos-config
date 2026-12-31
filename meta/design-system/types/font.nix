@@ -14,13 +14,17 @@
       && is-token [] value.size
       && value.family.type == "font-family"
       && value.size.type == "dimension.pt";
-    native-repr = value: {
-      family = value.family.native;
-      size = value.size.native;
+    native-repr = {
+      family,
+      size,
+    }: {
+      family = family.native;
+      size = size.native;
     };
-    consumer-repr = value: let
-      inherit (value) family size;
-    in {
+    consumer-repr = {
+      family,
+      size,
+    }: {
       css = "${size.to.css} ${family.to.css}";
       scss = "${size.to.scss} ${family.to.scss}";
       qml = "Qt.font({ family: ${family.to.qml}, pointSize: ${size.to.qml} })";

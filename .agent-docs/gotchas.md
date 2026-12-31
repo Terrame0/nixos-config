@@ -2,6 +2,14 @@
 
 Counter-intuitive traps that already bit someone and would bite again. Each entry: the rule, one line of why, and how to avoid it. Not a FAQ — if something is just "how the system works", it belongs in the topic doc that owns it.
 
+## Home Manager activation mounts a dead `~/.gvfs` at boot
+
+The `dconfSettings` activation step runs `dconf` under `dbus-run-session`, where `XDG_RUNTIME_DIR` is unset (the service starts before login). GIO then D-Bus-activates `gvfsd` on that private bus, gvfsd-fuse falls back to its legacy mount point `~/.gvfs`, the private bus dies when `dconf` exits, and gvfsd-fuse segfaults on the first FUSE request (`vfs_init` ← `g_mount_tracker_set_property`). The mount outlives the crash as a dead connection: every program that walks `$HOME` gets `Connection refused`, and file managers refuse to open the home directory at all.
+
+**Why:** the mount is a kernel-side FUSE supervisor that nothing owns anymore; the crash is only the trigger. Reproduced in nix-community/home-manager#10203 (comment there shows the identical SEGV).
+
+**Avoid:** keep `GIO_USE_VFS = "local"` on the activation unit — it belongs to the system-level HM service, so it lives in [home-manager.nix](../src/nixos/system%5Bm:sys%5D/home-manager.nix), applied to `home-manager-${host.username}.service`. An already-stuck mount is cleared with `fusermount3 -u ~/.gvfs`, then `rmdir ~/.gvfs`; no reboot required.
+
 ## `nix eval --raw` returns a store path but does not realise it
 
 `nix eval --raw .#...serviceConfig.ExecStartPre` prints a `/nix/store/...` path, but the derivation is **not built** — the path often does not exist on disk, so a follow-up `head`/`grep`/`cat` fails with "No such file or directory".
@@ -34,7 +42,7 @@ Do not chain `nix build --no-link` then read the path — with `--no-link` the G
 
 **Why:** flakes evaluate against the git tree, not the working directory.
 
-**Avoid:** `git add` a newly created file before `nixos-update`/`nix build`, even without committing. The error message spells it out: *"To make it visible to Nix, run: git add …"*.
+**Avoid:** `git add` a newly created file before `nixos switch`/`nix build`, even without committing. The error message spells it out: *"To make it visible to Nix, run: git add …"*.
 
 ## A directory with `default.nix` wins over a same-named `.nix` file
 
@@ -130,7 +138,7 @@ lib.pipe "${dirOf file.origin}/settings[m:-]" [ … ]     # copies, aborts
 
 A `[` written directly in a path literal is a separate grammar error: write `./${"config[m:-]"}`, never `./config[m:-]`.
 
-**sundry note.** A leaf `origin` may be a path, a string, or a derivation; `is-leaf` accepts all three, and `file.from-src` keeps the raw `fs-path` you pass. `sundry.path.to-store-sanitize` copies a path through `builtins.path` under a sanitized name and returns a context-carrying store-path string; a derivation becomes its output path via `toString`, which does not force the build; any other value — including a store-path string — throws. The flake source is copied to the store as one hash-named object, so a tagged segment inside it is never itself a store-object name; only a path whose basename carries a tag triggers the abort above, which is why the name is sanitized here.
+**sundry note.** A file `origin` may be a path, a string, or a derivation; `is-file` accepts all three, and `file.from-src` keeps the raw `fs-path` you pass. `sundry.path.to-store-sanitize` copies a path through `builtins.path` under a sanitized name and returns a context-carrying store-path string; a derivation becomes its output path via `toString`, which does not force the build; any other value — including a store-path string — throws. The flake source is copied to the store as one hash-named object, so a tagged segment inside it is never itself a store-object name; only a path whose basename carries a tag triggers the abort above, which is why the name is sanitized here.
 
 ## A fabricated store context fails under lazy trees: `isValidPath` asks the database
 
@@ -159,7 +167,7 @@ nix eval --raw --expr '(builtins.getFlake "git+file://…").outPath'   # path un
 nix path-info /nix/store/<that>-source    # VALID, or "is not valid" when lazily mounted
 ```
 
-A path that `pathExists` accepts but `nix path-info` calls invalid is a lazy mount. Note also that `nix build` evaluates through the daemon while `nixos-update` (nixos-cli) ships upstream `nix` without lazy trees — the same expression can fail in one and pass in the other.
+A path that `pathExists` accepts but `nix path-info` calls invalid is a lazy mount. `nix build` and `nixos apply` behave the same here: [nixos-cli.nix](../src/nixos/system%5Bm:sys%5D/nixos-cli.nix) overrides nixos-cli's `nix` with `config.nix.package`, so both evaluate with the same lazy-trees setting. Before that override nixos-cli shipped upstream `nix` without lazy trees, and the same expression could fail in one and pass in the other.
 
 ## `resolve-tags` is not idempotent — run it exactly once per subtree
 
@@ -210,3 +218,23 @@ When a binary cache is gone, nix logs `warning: unable to download …` and sile
 **Why:** substituters are advisory. Losing one is a valid state, so it cannot be fatal, and nix discards the body once the status is not 200.
 
 **Avoid:** probe a cache by hand before believing it is merely slow — `curl -sS <cache>/nix-cache-info`. The `cachyos` cache answered `400` with `Binary cache migrated: <issue link>` while every build quietly compiled the kernel. Migration usually rotates the public key too, so re-enabling the old URL is not enough: take the new key from the notice and verify it against a real narinfo instead of trusting the text. The nix fingerprint is `1;<store-path>;<narHash as sha256:<base32>>;<narSize>;<refs,>` and the signature is Ed25519 over it, so any narinfo's `Sig` can be checked with the published key. Currently `cache.lantian.pub/lantian` is the live one.
+
+## `pwmN_enable` on `asus_custom_fan_curve` is an EC power write, not a fan knob
+
+On the TUF FX507 chassis, `echo 1 > .../pwmN_enable` does not just hand the eight `pwmN_auto_point*` values to a PWM register. The kernel packs temperatures and percentages into one WMI `DEVS` call ([`fan_curve_write`](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/platform/x86/asus-wmi.c)), the EC switches to manual fan mode (`FANM=4`), and on these boards the CPU can end up pinned at 400 MHz until the curve is disabled. Upstream reproduced it on an FX507ZR: enabling the CPU curve locked every core to 400 MHz, disabling it restored normal operation, and enabling only the GPU curve did not trigger it ([#478](https://gitlab.com/asus-linux/asusctl/-/issues/478)). The same write path caps the dGPU at ~28–40 W on an FX507ZM with kernel 7.1 ([#204](https://github.com/OpenGamingCollective/asusctl/issues/204), still open). On the exact FX507ZC4, merely starting `asusd` throttled the system while the platform profile was Performance ([#60](https://github.com/OpenGamingCollective/asusctl/issues/60)).
+
+The host config had this baked in: the removed `apply-fan-curves.nix` from commit `7eaf40e` ran `asusctl fan-curve --enable-fan-curves true` for balanced, performance and quiet on every boot. asusctl 6.3.7, which the pinned nixpkgs snapshot carried, wrote each profile's curve to the EC without checking the active profile, so the last one (quiet) stayed active even when the platform profile said Performance.
+
+`pwmN_enable=3` fails differently on the same path: it asks the EC to re-read factory defaults, can block for ~30 s, freezes input and times out `asusd`'s 10 s start ([#171](https://github.com/OpenGamingCollective/asusctl/pull/171)). asusctl's `fan-curve --default` maps to that write.
+
+**Why:** the EC owns fan mode and power limits together, and ASUS documents neither. asusctl only notes that PPT can be written while the EC is in manual fan mode, which is why fan curves and power limits move as one. Whether the 400 MHz comes from a reset PPT table, an EPP override or another EC branch is not public. What is reproducible is that the trigger is the enable write, not the point values. Writing `pwmN_auto_point*` by itself is harmless: it edits only the driver's cache and clears `enabled`, and the cached numbers are a per-profile snapshot read at probe, not a live curve.
+
+**Avoid:** on `tuf-f17` do not set `services.asusd.enable`, and do not enable curves from `rog-control-center`. To test a curve, write the points, set one fan to `1`, check `scaling_cur_freq` under load, and set it back to `2` in the same script. Never write `3` and never call `asusctl fan-curve --default`. Find the node by `name` (`asus_custom_fan_curve`), not by `hwmonN`: the indices move between boots, and `pwm1_enable` on the `asus` node is only the old full-speed/auto switch.
+
+## `nixos apply` leaves changed services running with the old config
+
+With the default `systemd.services.<name>.stopIfChanged = true`, a rebuild is supposed to stop the changed service in the old generation and then start it in the new one. The Go activate implementation in nixos-cli 0.16.1 only adds a changed service to its start list and never to its stop list, so the start is a no-op on an already active unit and the old process keeps running with the old configuration.
+
+**Why:** `ClassifyModifiedUnit` in `cmd/activate/unit.go` inserts the unit into `Start` for the stop-then-start branch without the matching `Stop` insert, unlike switch-to-configuration-ng which records both. `systemctl start` on an active unit does not restart it, so the unit file change never takes effect until someone restarts the service by hand.
+
+**Avoid:** for a service that must pick up new configuration on `nixos apply`, set `stopIfChanged = false;` in its definition. This adds `X-StopIfChanged=false` to the unit and sends it through the restart path instead. [sing-box](sing-box.md) does this.

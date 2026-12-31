@@ -10,6 +10,7 @@ opencode loads this file automatically. The topic docs below are not auto-import
 - [dotfile-symlinking.md](.agent-docs/dotfile-symlinking.md) — how dotfiles are managed: pipeline stages, tag syntax, adding new dotfiles.
 - [sing-box.md](.agent-docs/sing-box.md) — VPN proxy service: subscription updater, config skeleton, secrets.
 - [secrets.md](.agent-docs/secrets.md) — sops-nix: how secrets are auto-derived from the `secrets/*.yaml` files, the age key, and `LoadCredential`.
+- [zfs.md](.agent-docs/zfs.md) — plan for the ZFS migration: pool/dataset layout, snapshot policy, validation, and the LUKS key-stick flow.
 - [gotchas.md](.agent-docs/gotchas.md) — counter-intuitive traps: nix eval vs build, flake git-tracking, empty sing-box selectors, and more.
 - [design-system.md](.agent-docs/design-system.md) — active typed design tokens, consumer renderings, and generated SCSS/Rasi partials.
 - [theme-source.md](.agent-docs/theme-source.md) — historical plan that preceded the active design system.

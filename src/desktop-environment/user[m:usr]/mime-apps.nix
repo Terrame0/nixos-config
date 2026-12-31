@@ -3,7 +3,7 @@
     enable = true;
 
     defaultApplications = {
-      "inode/directory" = ["thunar.desktop"];
+      "inode/directory" = ["dev.noctalia.luciole.desktop"];
 
       "x-scheme-handler/http" = ["firefox.desktop"];
       "x-scheme-handler/https" = ["firefox.desktop"];

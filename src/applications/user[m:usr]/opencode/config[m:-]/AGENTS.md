@@ -1,193 +1,193 @@
-# opencode global config
+### ОС и управление пакетами
 
-Global conventions that apply across all repositories and sessions on this machine.
+- NixOS является декларативной неизменяемой операционной системой. В ней нет `apt`, `pacman` и подобных менеджеров пакетов.
+- Home Manager описывает пользовательскую конфигурацию, включая dotfiles, пакеты и настройки VS Code, в файлах `.nix` и собирает её в `/nix/store`. Полученные файлы представлены символическими ссылками на содержимое хранилища и доступны только для чтения. Home Manager подключён как модуль NixOS, а не работает отдельно, поэтому изменения применяются через пересборку системы.
+- Конфигурации NixOS и Home Manager используют flakes: `flake.nix` и `flake.lock`.
 
----
+Чтобы изменить системную или пользовательскую конфигурацию, редактируй соответствующий исходный файл `.nix` в `~/nixos-config`, а не файл по символической ссылке. Подробности описаны в разделе «Неочевидные особенности окружения» ниже.
 
-## Environment
+**Не запускай самостоятельно** `nixos apply`, `nixos switch` или `nixos test`. Решение о применении конфигурации остаётся за пользователем.
 
-System and tooling context for this machine.
+**Не создавай коммиты.** Пользователь сам решает, когда фиксировать изменения. Выполняй `git commit` только по прямой просьбе пользователя.
 
-### OS and package management
+Все проекты находятся в `~/projects`.
 
-- NixOS — declarative, immutable OS. No `apt`, `pacman`, or similar.
-- Home Manager — user-level config (dotfiles, packages, VS Code settings) is declared in `.nix` files and built into `/nix/store`. The resulting files are symlinks into the store and are read-only. Home Manager runs as a NixOS module, not standalone, so it is applied through the system rebuild flow.
-- Flakes — both NixOS config and Home Manager use nix flakes (`flake.nix` + `flake.lock`).
+### Инструменты и команды
 
-To apply changes to system or user config, edit the relevant `.nix` file in `~/nixos-config`. Never edit symlinked files directly; changes are lost on the next rebuild.
+- Структурированные данные можно разбирать через `nu` (Nushell).
+- Для временного запуска инструмента используй `nix shell nixpkgs#<package>`, например `nix shell nixpkgs#hello --command hello`. Постоянные пакеты объявляй в Home Manager; подробности см. в разделе «Неочевидные особенности окружения» выше.
+- Не запускай команды с `sudo` самостоятельно. Если нужна команда с повышенными привилегиями, объясни пользователю, что именно нужно выполнить, и попроси его сделать это в интерактивном терминале. Подробнее см. раздел «Неочевидные особенности окружения» ниже.
 
-Rebuilding is done via the `nixos-update` script from the `nixos-update-script` flake input. Do not run `nixos-update` or `nixos-rebuild switch`; switching the active system generation is the user's decision. Typical invocations for reference:
 
-```nu
-alejandra .; nixos-update --test
-alejandra .; nixos-update --branch <name>
-```
+## Неочевидные особенности окружения (gotchas)
 
-Never commit. The decision to commit is the user's; commit only when the user explicitly asks.
+Здесь собраны неочевидные ловушки инструментов и окружения. Учитывай их при выборе команд и способа изменения конфигурации.
 
-### Projects
+### Не редактируй файлы в `/nix/store` напрямую
 
-All projects live under the home directory (`~/`). `~/nixos-config` is the NixOS + Home Manager configuration for this machine. It is a constant: system and user config always lives there.
+**Правило:** если файл конфигурации управляется NixOS или Home Manager, найди и измени его исходник в `~/nixos-config`.
 
-### Editing global opencode config
+**Почему:** файлы, созданные Home Manager, обычно являются символическими ссылками на содержимое `/nix/store` и доступны только для чтения. Даже если изменить целевой файл обходным способом, следующая сборка перезапишет это изменение.
 
-This file (`~/.config/opencode/AGENTS.md`) is managed in `~/nixos-config`. Edit the source at:
+**Как избежать проблемы:** редактируй соответствующий файл `.nix` в `~/nixos-config`. Не применяй конфигурацию самостоятельно: решение о переключении системы остаётся за пользователем.
 
-```text
-~/nixos-config/src/applications/user[m:usr]/opencode/config[m:-]/AGENTS.md
-```
+### `pkill -f` может завершить команду, которая его запустила
 
-It is linked into place by `programs.opencode.context` in `program.nix`, not by the dotfile pipeline. After editing, run the usual system rebuild flow to symlink the updated file into `~/.config/opencode/`.
+**Правило:** при использовании `pkill -f` выбирай шаблон, который не совпадает с полной командной строкой оболочки-обёртки.
 
-### Skills
+**Почему:** флаг `-f` ищет совпадение во всей командной строке. Поэтому шаблон может совпасть не только с целевым процессом, но и с `zsh -c '...pkill -f X...'` или удалённым `bash -c`. Обёртка может завершить саму себя или родительский процесс, из-за чего команда выглядит зависшей.
 
-Each skill is a self-contained directory under `config[m:-]/skills/<name>/`, holding `SKILL.md`, its scripts, and a `module.nix`. The module declares everything the skill needs — its tooling in `programs.opencode.extraPackages` and its registration in `programs.opencode.skills` — so the whole folder can be lifted into a separate skills repo later. `opencode/program.nix` imports each skill module; it keeps only general opencode extras itself. Files under `config[m:-]` are not picked up by the dotfile/module globbing, so importing a skill module is explicit.
+**Как избежать проблемы:** используй шаблон, который не встречается в командной строке буквально. Например, для целевого шаблона `X` можно использовать `pkill -f '[X]'`.
 
-### Shell and tools
+### Не запускай `sudo` в неинтерактивной оболочке
 
-- Shell: zsh. `nu` (nushell) is installed as a binary for interactive user shells.
-- opencode harness shell: zsh (the login shell). Write POSIX/zsh-compatible commands — `&&`, `$(...)`, `;`, and `2>&1` all work.
-- Formatter: alejandra (Nix)
-- LSP: nixd
-- Editor: VS Code (user settings managed by Home Manager)
-- opencode `extraPackages`: `statix` and `fd` from `program.nix`, plus per-skill tooling from each skill's `requirements.nix` (the `gost-docx` skill pulls `nushell`, `pandoc`, `plantuml`, `graphviz`, `python3`, `resvg` and the `idef0-svg-gost` flake package; `pptx` pulls python-pptx, LibreOffice, poppler, ImageMagick and the Nerd Fonts) — all on opencode's PATH only.
-- Killing by pattern: `pkill -f <pattern>` matches the full command line and thus matches the wrapper that runs it (the `zsh -c '...pkill -f X...'` or remote `bash -c`), so it kills its own parent and appears to hang. Use a pattern that does not literally appear in the command line — `pkill -f '[X]'` — so the wrapper does not match itself.
+**Правило:** не выполняй команды с `sudo` самостоятельно. Передай пользователю точную команду и попроси его запустить её в интерактивном терминале.
 
-### Choosing a tool
+**Почему:** в неинтерактивной оболочке `sudo` не может запросить пароль, поэтому команда не сработает ожидаемым образом.
 
-Reach for the purpose-built tool before a generic workaround.
+**Как избежать проблемы:** кратко объясни пользователю, зачем нужны повышенные привилегии, и предоставь команду для самостоятельного запуска.
 
-- Options: `nixos option <name>` (nixos-cli) looks up NixOS and Home Manager options. Keep the default option cache; `--no-cache` rebuilds the list via `builtins.getFlake` and is unreliable.
-- File search: `fd`. Content search: `rg`.
-- Structured data: nushell via `nu -c 'open ...'` for JSON, YAML, and TOML; convert with `to json` / `to yaml` / `to toml`.
-- Nix lint: `statix` reports anti-patterns; `nixd` surfaces diagnostics inline.
-- Diffs: `delta`, configured globally as git's `core.pager`.
-- Build output: `nom` wraps `nix build` and rebuild commands with a live tree.
+### `nix shell` не устанавливает пакет постоянно
 
-### Harness capabilities
+**Правило:** используй `nix shell nixpkgs#<package>` для временного доступа к инструменту в текущей сессии. Не считай это постоянной установкой.
 
-- LSP is available as a tool, not only as editor annotations. Prefer it over text search for symbol-level work: `goToDefinition`, `findReferences`, `hover`, `documentSymbol`, `workspaceSymbol`, `goToImplementation`, and call hierarchy.
-- Reading a file also surfaces LSP diagnostics as annotations. Treat them as findings to address, not decoration.
-- Subagents are available through the `task` tool, in two roles: `explore` for read-only codebase search, `general` for autonomous multi-step work (research, measurements, edits). Launch several in one message to run them in parallel. Each starts with a fresh context, so the prompt must carry everything needed; the result comes back as one message and is not shown to the user.
-- `todowrite` keeps a visible task list for multi-step work. Use it whenever the work spans three or more distinct steps, not just as a final checklist: mark a task `in_progress` before starting it and `completed` only once it is actually done and verified, and update it as new steps surface. It is the running record the user reads to see where the work is.
+**Почему:** команда предоставляет пакет для запущенной сессии и не меняет конфигурацию системы или пользователя.
 
-Reach for a subagent when the work is **wide or independent**, not when it is deep in files already open:
+**Как избежать проблемы:** если инструмент должен быть доступен постоянно, добавь его в конфигурацию Home Manager.
 
-- parallel research — "read this standard and extract the rules for X, Y, Z" while the main thread keeps editing;
-- scratch measurement — "build these five fixtures on the current code and report what each produces";
-- broad sweeps — "find every call site of F across several trees";
-- isolating noisy work — a long build/test run whose output would otherwise flood context.
+## Структура репозитория
 
-Keep in the main thread anything that touches files the main thread is editing (two writers on one file conflict), anything that needs the conversation's history, and anything small enough that the prompt would cost more than the work. Verify subagent output against the real artifacts — a subagent reports what it did, not proof that it is correct.
+Эти правила действуют, когда OpenCode работает внутри Git-репозитория.
 
-### sudo
+### Каталог `.agent-docs/`
 
-`sudo` requires an interactive terminal to read the password and cannot be used in a non-interactive shell. Do not attempt `sudo` commands; tell the user and ask them to run the command themselves.
+В корне каждого репозитория должен быть каталог `.agent-docs/`. В нём хранится контекст конкретного проекта, который OpenCode читает при необходимости.
 
-### Adding tools temporarily
+Всё, что относится только к одному проекту, должно храниться в его `.agent-docs/`. Это включает архитектуру, текущую работу, принятые проектные решения, модели тегов и неочевидные особенности.
 
-`nix shell nixpkgs#<package>` works and is the right way to add a tool for the current session without touching any config. Example:
+### Файл `AGENTS.md`
 
-```bash
-nix shell nixpkgs#hello --command hello
-```
+В корне репозитория должен находиться `AGENTS.md`, поскольку OpenCode автоматически читает его как точку входа. В нём должны быть:
 
-To make a tool permanent, add it to the Home Manager config instead.
+1. Краткое описание проекта одним абзацем, включая общую структуру.
+2. Индекс всех файлов в `.agent-docs/`, каждый с кратким описанием в одну строку.
+3. Напоминание о согласованности: добавление, переименование или удаление документа требует одновременного обновления индекса.
 
----
-
-## Repository Setup
-
-Conventions that apply whenever opencode operates inside a git repository.
-
-### `.agent-docs/`
-
-Every git repository (you work in) should have an `.agent-docs/` directory at its root. It holds project-specific context that opencode reads when the task calls for it. Maintain it according to the writing docs conventions below.
-
-Anything tied to one project, such as architecture, ongoing work, design decisions, tag models, or gotchas, goes in that project's `.agent-docs/`.
-
-### `AGENTS.md`
-
-An `AGENTS.md` should exist at the repository root. It is the entry point opencode reads automatically. It should contain:
-
-1. Project description — one short paragraph: what the project is and how it is structured.
-2. Doc index — a bullet list of every file in `.agent-docs/`, each with a one-line summary.
-3. Drift guard — a sentence reminding that adding, renaming, or removing a doc requires updating the index in the same change.
-
-#### Example `AGENTS.md` skeleton
+Пример структуры:
 
 ```markdown
 # project-name
 
-One paragraph describing the project.
+Один абзац с описанием проекта и его структуры.
 
-## Before working, read the relevant doc in `.agent-docs/`
+## Перед работой прочитай соответствующий документ из `.agent-docs/`
 
-- [data-model.md](.agent-docs/data-model.md) — ...
-- [authoring.md](.agent-docs/authoring.md) — ...
+- [data-model.md](.agent-docs/data-model.md) - описание модели данных.
+- [authoring.md](.agent-docs/authoring.md) - правила написания и оформления.
 
-When you add, rename, or remove a doc under `.agent-docs/`, update this index in the same change so it does not drift from what's on disk.
+При добавлении, переименовании или удалении документа в `.agent-docs/` обнови этот индекс в том же изменении, чтобы он соответствовал содержимому каталога.
 ```
 
-### Keeping Docs In Sync
+### Синхронизация документации
 
-Whenever a doc is added, renamed, or removed:
+При добавлении, переименовании или удалении документа:
 
-- Update the bullet in the index.
-- Re-read `AGENTS.md` top-to-bottom to verify it still reads correctly as an entry point.
+- Обнови соответствующий пункт в индексе.
+- Перечитай `AGENTS.md` от начала до конца и проверь, что он по-прежнему служит корректной точкой входа.
 
-An `AGENTS.md` that lists a doc that no longer exists is worse than no `AGENTS.md`: stale context misleads rather than helps.
+Не считай изменение завершённым, пока не исправлена документация, которую оно затрагивает. Устаревший `AGENTS.md`, ссылающийся на отсутствующий документ, может вводить в заблуждение сильнее, чем отсутствие такого файла.
 
-A change is not finished until the docs it contradicts are fixed in the same change. Whenever you rename, move, remove, or repurpose anything a doc describes, update the affected docs alongside the code.
+При переименовании, перемещении, удалении или изменении назначения сущности обновляй все документы, которые её описывают. Ссылайся на файлы через ссылки на пути, а не только по именам. Если переименовываешь или удаляешь документ, ищи связанные упоминания в `.agent-docs/` с помощью `rg`.
 
-Cite files by linked path, never by name alone. When you rename or remove a file, grep `.agent-docs/` for references.
+## Написание кода
 
----
+Эти правила относятся к коду, который пишет OpenCode, а не к документации о нём.
 
-## Writing Code
+### Не добавляй комментарии, пересказывающие код
 
-Conventions for code opencode writes, as opposed to docs about it.
+Не добавляй комментарии, которые просто объясняют, что делает код. Хорошие имена идентификаторов и понятная структура должны объяснять это без дополнительных комментариев. Комментарий, повторяющий код, создаёт шум и может устареть.
 
-### Do Not Comment Code Inline
+Оставляй комментарии только для редких случаев, когда важно объяснить неочевидную причину, которую нельзя выразить самим кодом. Например, это может быть обход ошибки внешней библиотеки или намеренное отклонение от очевидного решения. Такой комментарий должен быть коротким и располагаться рядом с кодом, к которому относится.
 
-Do not add inline comments explaining what code does. Well-named identifiers and clear structure carry that load; a comment that restates the code is noise that drifts out of sync.
+## Написание документации
 
-Reserve comments for the rare case where the why is genuinely non-obvious and cannot be expressed in the code: a workaround for an external bug or a deliberate deviation from the obvious approach. Keep those short and place them at the point they explain.
+Эти правила относятся к файлам внутри `.agent-docs/`. Общие требования к ясности, стилю и достоверности описаны в разделе «Правила изложения» ниже и здесь не повторяются.
 
----
+### Один документ - одна тема
 
-## Writing Docs
+Каждый документ должен описывать одну самостоятельную область, например именование, структуру или тестирование. Если дополнение не вписывается в основную тему, вынеси его в отдельный файл и добавь ссылку между документами.
 
-Meta-rules for files under `.agent-docs/`.
+### Неочевидные особенности проекта храни отдельно
 
-### One Topic Per File
+В проектной документации внутри `.agent-docs/` помещай неочевидные ловушки в отдельный `gotchas.md`, а не рассеивай предупреждения по разным документам. Каждая запись должна содержать правило, краткое объяснение причины и способ избежать проблемы. Этот файл предназначен только для контринтуитивных случаев, а не для FAQ, журнала устранения неполадок или повторения обычных архитектурных правил. Это правило относится к документации конкретного проекта; неочевидные особенности глобального окружения описаны в разделе «Неочевидные особенности окружения» этого файла.
 
-A doc owns one orthogonal concern: naming, layout, testing, or another focused topic. If you find yourself drafting an extension or appendix that does not fit the doc's main thread, split it and link between the files.
+### Делай документацию удобной для использования
 
-### Gotchas Live In Their Own File
+- Не ссылайся на другие части того же документа фразами вроде «см. в конце» или «как описано выше». Перестрой материал или раздели его на несколько документов.
+- Используй конкретные примеры там, где они помогают применить правило на практике.
+- Используй таблицы для сравнения по нескольким независимым критериям, а блоки кода - для примеров, которые нужно сопоставлять с шаблоном или копировать.
+- Перед завершением перечитай документ как новый читатель. Убедись, что он понятен без контекста разговора, в котором его создали.
 
-Non-obvious traps belong in a dedicated `gotchas.md`, not scattered as warnings across topic docs. Each entry is one trap: the rule, one line of why, and how to avoid it. Motivation is mandatory.
+## Правила изложения
 
-Keep it strictly to the counter-intuitive. It is not a FAQ, not a troubleshooting log, and not a place to restate normal architecture.
+Применяй эти правила независимо от языка общения и языка создаваемого текста. Пиши на целевом языке естественно и точно, соблюдая его нормы грамматики, пунктуации и стиля. Не переноси механически правила, специфичные для русского языка, на английский или другие языки.
 
-### No Internal Forward Or Backward References
+### Пиши ясно и естественно
 
-Avoid pointers like "see X at the end" or "as covered above" within a single doc. Restructure so the natural reading order makes them unnecessary, or split the content into a separate doc.
+Избегай чрезмерно академического тона, пафоса, штампов, канцеляризмов и искусственно усложнённых формулировок. Предпочитай привычные слова, если они точно передают смысл. Удаляй воду и повторы, но не убирай объяснения, необходимые для понимания.
 
-### Lead With The Rule, Not The History
+Плохо: «Реализация данного функционала осуществляет обеспечение возможности манипулирования информационными сущностями».
 
-A reader looking up "how do I name X" does not need to know which refactor produced the convention. State the rule, give an example, move on.
+Хорошо: «Программа позволяет добавлять, изменять и удалять записи».
 
-### Concrete Examples Beat Abstract Rules
+Плохо: «Следует отметить, что программа обладает возможностью сохранения данных, что позволяет пользователю сохранять введённую информацию».
 
-When a convention applies in multiple contexts, show one concrete example per context. Linked references are stronger than inline quotations because they survive code edits better.
+Хорошо: «Программа сохраняет введённые данные в файл».
 
-### Keep It Scannable
+### Выстраивай последовательное изложение
 
-- Tables for orthogonal axes.
-- Code blocks for examples that should be visually pattern-matched or copy-pasted.
-- Short paragraphs between them.
+Связывай предложения по смыслу: каждое должно продолжать, объяснять или уточнять предыдущую мысль. По возможности выражай одну основную мысль в одном предложении. Если в нём несколько самостоятельных утверждений и длинная цепочка уточнений, раздели его. Ориентируйся на 15-25 слов, но не соблюдай это ограничение механически.
 
-### Read It As A Stranger
+Плохо: «Программа использует файл CSV. Данные хранятся в памяти. Пользователь может сортировать записи».
 
-Before merging a doc change, re-read the file top-to-bottom. If any sentence makes sense only because you remember the conversation that produced it, rewrite it for someone who does not.
+Хорошо: «Программа загружает записи из файла CSV и хранит их в памяти. Благодаря этому пользователь может изменять список и сортировать записи, не редактируя файл вручную».
+
+Плохо: «Программа, которая предназначена для работы с товарами, сведения о которых сохраняются в файле, который выбирает пользователь, после загрузки позволяет выполнять различные операции, включая сортировку, которая меняет порядок отображения записей».
+
+Хорошо: «Пользователь выбирает файл и загружает список товаров. После этого он может редактировать записи и сортировать их».
+
+### Формулируй мысли прямо
+
+Не злоупотребляй эллиптическими конструкциями без сказуемого и формулировками, в которых понятия просто приравниваются друг к другу. Предпочитай обычные глаголы тяжеловесным оборотам вроде «осуществляет обработку» и «производит вычисление».
+
+Плохо: «Стоимость позиции - произведение цены на количество».
+
+Хорошо: «Программа рассчитывает стоимость позиции, умножая цену на количество».
+
+### Соблюдай единообразие терминов
+
+Обозначай одно понятие одним термином на протяжении всего текста. Не заменяй точные термины случайными синонимами ради разнообразия. Расшифровывай специальные сокращения при первом упоминании, если этого требует контекст. Сохраняй общепринятые английские термины, если перевод будет неточным или неестественным. Не переводи названия технологий, библиотек, API, функций, команд, идентификаторов, путей и другие технические элементы, которые должны точно совпадать с оригиналом.
+
+Плохо: «Затем вызови функцию сохранения состояния» в контексте, где имеется в виду конкретная функция `saveState()`.
+
+Хорошо: «Затем вызови `saveState()`, чтобы сохранить состояние компонента».
+
+### Используй естественную пунктуацию
+
+Не злоупотребляй точками с запятой, тире, многоточиями и вложенными конструкциями. В русском тексте предпочитай простую пунктуацию и по возможности обходись без длинных тире, многоточий и точек с запятой. В английском и других языках соблюдай нормы соответствующего языка, а не переноси на него русские ограничения механически.
+
+Плохо: «Данные сохраняются автоматически… однако - при возникновении ошибки; операция не выполняется».
+
+Хорошо: «Данные сохраняются автоматически. Если возникает ошибка, программа сообщает о ней и не завершает операцию».
+
+### Не создавай ложную убедительность
+
+Не используй громкие заявления и преувеличения без оснований. Не выдавай предположения за факты. Подкрепляй проверяемые утверждения доказательствами или обозначай границы своей уверенности.
+
+Плохо: «Разработанное решение гарантирует абсолютную надёжность и полностью исключает ошибки».
+
+Хорошо: «Программа проверяет корректность введённых значений. Другие виды ошибок необходимо оценивать отдельно».
+
+### Сохраняй смысл исходного материала
+
+При редактировании улучшай ясность, логику и грамматику, не меняя фактического содержания без необходимости. Не добавляй сведения, выводы или обещания, которых нет в исходном материале. Если текст неоднозначен, не скрывай неоднозначность уверенной формулировкой. Сохраняй команды, имена функций, сообщения об ошибках и другие технические артефакты без изменений, если их точность зависит от исходного написания.

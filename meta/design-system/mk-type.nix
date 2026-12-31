@@ -59,4 +59,4 @@ in
         then throw "a type definition must render every consumer to a string"
         else result;
   }
-  else throw "value '${lib.typeOf value}' did not pass type value validation"
+  else throw "value '${sundry.str.pretty value}' of type '${lib.typeOf value}' did not pass type value validation"

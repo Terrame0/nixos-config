@@ -8,8 +8,8 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1.0 })
 hl.monitor({ output = "eDP-1", mode = "1920x1080@144", position = "auto", scale = 1.0 })
 hl.monitor({ output = "eDP-2", mode = "1920x1080@144", position = "auto", scale = 1.0 })
 
-local terminal = "kitty"
-local file_manager = "thunar"
+local terminal = "foot"
+local file_manager = "luciole"
 local shell = "nu"
 local menu = shell .. " -c 'rofi -show drun'"
 local exit = shell .. " -c 'if (which hyprshutdown | is-not-empty) { hyprshutdown } else { hyprctl dispatch exit }'"
@@ -23,10 +23,14 @@ hl.env("XDG_SESSION_TYPE", "wayland")
 
 hl.config({
     general = {
+        col = {
+            active_border = ds["palette-neutral-800"],
+            inactive_border = ds["palette-neutral-800"],
+        },
         layout = "dwindle",
         gaps_in = offset_in,
         gaps_out = offset_out,
-        border_size = 0,
+        border_size = 2,
         resize_on_border = false,
         allow_tearing = false,
     },
@@ -40,11 +44,11 @@ hl.config({
             enabled = false,
         },
         blur = {
-            enabled = true,
-            size = 1,
-            passes = 5,
-            vibrancy = 0.17,
-            noise = 0.05,
+            enabled = false,
+            -- size = 1,
+            -- passes = 5,
+            -- vibrancy = 0.17,
+            -- noise = 0.05,
         },
     },
 
@@ -59,6 +63,7 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo = true,
+        middle_click_paste = false,
     },
 
     input = {

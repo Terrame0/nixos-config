@@ -16,8 +16,12 @@ args @ {
     postBuild = ''
       wrapProgram $out/bin/opencode --set OPENCODE_EXPERIMENTAL_LSP_TOOL true
     '';
+    meta = pkgs-unstable.opencode.meta;
   };
 in {
+  vpn.whitelist = [
+    "deepseek.com"
+  ];
   programs.opencode = {
     enable = true;
     package = opencode-wrapped;

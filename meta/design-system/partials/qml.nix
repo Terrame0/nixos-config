@@ -21,12 +21,10 @@
     line-fn = name: value: "  readonly property var ${name}: ${value}";
   };
 in
-  sundry.attrs.merge.recursive.no-collision [
-    tokens-file
-    (sundry.vfs.file.from-text ["DesignTokens" "qmldir"]
-      # -< qml module >-
+  sundry.vfs.tree.merge tokens-file
+  (sundry.vfs.tree.place ["DesignTokens" "qmldir"]
+    (sundry.vfs.file.from-text
       ''
         module DesignTokens
         singleton DesignTokens 1.0 DesignTokens.qml
-      '')
-  ]
+      ''))

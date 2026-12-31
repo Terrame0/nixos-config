@@ -1,5 +1,5 @@
 {...}: {
-  vpn.domain-list = [
+  vpn.whitelist = [
     # -- trove
     "trionworlds.com"
     "triongames.com"
@@ -17,7 +17,16 @@
     "epicgames.dev"
     "account-public-service-prod03.ol.epicgames.com"
 
+    # -- soundcloud
+    "sndcdn.com"
+    "soundcloud.com"
+    "p-cdn.us"
+    "soundcloud.cloud"
+
     # -- misc
+    "overframe.gg"
+    "hangout.audio"
+    "everynoise.com"
     "shutterstock.com"
     "travelpayouts.com"
     "web.archive.org"
@@ -39,7 +48,12 @@
     "gitingest.com"
     "doc.qt.io"
     "cloudfront.net"
+    "sndcdn.com"
     "quickshell.org"
     "lk.kstu.su"
+  ];
+
+  vpn.blacklist = [
+    "irc.warframe.com"
   ];
 }

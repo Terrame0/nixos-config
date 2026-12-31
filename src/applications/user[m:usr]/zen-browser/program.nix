@@ -18,6 +18,7 @@ in {
         name = "default";
         isDefault = true;
         search = config-file-tree."search.nix".expr args;
+        settings = config-file-tree."settings.nix".expr args;
       };
     };
     policies = config-file-tree."policies.nix".expr args;

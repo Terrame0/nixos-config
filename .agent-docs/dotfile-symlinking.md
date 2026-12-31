@@ -106,4 +106,4 @@ The module and its dotfiles live together. `[dot:.config\waybar]` opts the subtr
 2. If it's a Nix expression to serialise, add `[mk:json]` or `[mk:ini]` to the filename.
 3. If it's a `.scss` entry point, tag it `[mk:css]`; tag include-only dirs `[i:sass]`.
 4. If it must be executable, tag it `[exec]` — e.g. `screenshot[exec].sh`.
-5. `git add` the new file (a flake only sees git-tracked files) and `nixos-rebuild switch`.
+5. `git add` the new file (a flake only sees git-tracked files) and `nixos switch`.

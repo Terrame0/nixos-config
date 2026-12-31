@@ -1,9 +1,5 @@
-{
-  design-tokens,
-  sundry,
-  ...
-}: let
-  palette = builtins.mapAttrs (_: color: sundry.str.slice [7] color) design-tokens.palette;
+{design-tokens, ...}: let
+  palette = builtins.mapAttrs (_: color: color."#rrggbb") design-tokens.palette;
 in {
   "workbench.colorCustomizations" = {
     "diffEditor.insertedTextBackground" = "${palette.green}33";

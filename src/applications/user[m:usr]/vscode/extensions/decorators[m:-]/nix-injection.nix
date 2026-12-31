@@ -1,10 +1,9 @@
-{pkgs, ...}: let
-  src = pkgs.fetchFromGitHub {
-    owner = "barsikus007";
-    repo = "vscode-nix-injection";
-    rev = "f367ed0935a21b6850f72dbefcb6550a0fee3bae";
-    hash = "sha256-f83lGXuUm8HBVanMOGmkLK8la2V0HIFSQMar/9z2IFA=";
-  };
+{
+  pkgs,
+  inputs,
+  ...
+}: let
+  src = inputs.vscode-nix-injection;
   additions =
     builtins.fromJSON
     # -< json >-

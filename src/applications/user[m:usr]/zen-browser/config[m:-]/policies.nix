@@ -1,10 +1,4 @@
-args @ {...}: let
-  lock = value: {
-    Value = value;
-    Status = "locked";
-  };
-  args' = args // {inherit lock;};
-in {
+args @ {...}: {
   # -- app-level policies
   DisableTelemetry = true;
   DisableFirefoxStudies = true;
@@ -69,7 +63,5 @@ in {
     Default = false;
   };
 
-  Preferences = import ./preferences.nix args';
-
-  ExtensionSettings = import ./extensions.nix args';
+  ExtensionSettings = import ./extensions.nix args;
 }

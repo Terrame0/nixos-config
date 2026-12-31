@@ -4,10 +4,10 @@
   pkgs,
   ...
 }: {
-  imports = [inputs.hyprland.nixosModules.default];
   programs.hyprland = {
-    withUWSM = true;
     enable = true;
+    package = inputs.hyprland.packages.${host.system}.hyprland;
+    withUWSM = true;
     xwayland.enable = true;
     portalPackage = inputs.hyprland.packages.${host.system}.xdg-desktop-portal-hyprland;
   };

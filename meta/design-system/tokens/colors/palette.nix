@@ -2,6 +2,7 @@
   inherit (types) color;
 in {
   palette = {
+    void = color "#000000ff";
     neutral-1000 = color "#1e1c1bff";
     neutral-800 = color "#2d2b2aff";
     neutral-600 = color "#3d3b39ff";

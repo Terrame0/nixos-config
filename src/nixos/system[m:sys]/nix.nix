@@ -1,21 +1,35 @@
-{inputs, ...}: {
+{
+  inputs,
+  sundry,
+  ...
+}: {
   imports = [inputs.determinate-nix.nixosModules.default];
-  environment.variables = {DETSYS_IDS_TELEMETRY = "disabled";};
-  vpn.domain-list = [
+  environment.variables."DETSYS_IDS_TELEMETRY" = "disabled";
+  vpn.whitelist = [
     "flakehub.com"
     "cache.nixos.org"
     "attic.xuyh0120.win"
-    "hyprland.cachix.org"
-    "watersucks.cachix.org"
+    "install.determinate.systems"
+    "cache.lantian.pub"
+    "cachix.org"
     "extranix.com"
     "nixos.org"
     "nix.dev"
   ];
   nix = {
-    registry = {
-      nixpkgs.flake = inputs.nixpkgs;
-      sundry.flake = inputs.sundry-flake;
-    };
+    # FIXME
+    # -- this will break when non-flake inputs are introduced
+    # - maybe use only a select few?
+    nixPath =
+      sundry.attrs.collapse-shallow
+      (path: input: let
+        name = sundry.list.at 0 path;
+      in "${name}=flake:${name}")
+      inputs;
+    registry =
+      sundry.attrs.walk-shallow
+      (path: input: {flake = input;})
+      inputs;
     gc = {
       automatic = true;
       persistent = true;
@@ -28,6 +42,7 @@
       dates = "weekly";
     };
     settings = {
+      allow-import-from-derivation = false;
       keep-derivations = true;
       keep-going = true;
       experimental-features = [
@@ -42,6 +57,8 @@
       http2 = false;
       always-allow-substitutes = false;
       extra-substituters = [
+        # FIXME
+        # "https://noctalia.cachix.org" # -- noctalia (doesn't work)
         "https://watersucks.cachix.org" # -- nixos cli
         "https://cache.lantian.pub/lantian" # -- cachyos kernels
         "https://install.determinate.systems" # -- determinate nix
@@ -49,6 +66,7 @@
         "https://numtide.cachix.org" # -- numtide stuff
       ];
       extra-trusted-public-keys = [
+        # "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         "watersucks.cachix.org-1:6gadPC5R8iLWQ3EUtfu3GFrVY7X6I4Fwz/ihW25Jbv8="
         "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
         "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM="

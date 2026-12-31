@@ -1,9 +1,5 @@
-{
-  design-tokens,
-  sundry,
-  ...
-}: let
-  palette = builtins.mapAttrs (_: color: sundry.str.slice [7] color) design-tokens.palette;
+{design-tokens, ...}: let
+  palette = builtins.mapAttrs (_: color: color."#rrggbb") design-tokens.palette;
   invisible = "#ffffff00";
 in {
   "workbench.colorCustomizations" = {
@@ -59,6 +55,7 @@ in {
     "statusBar.debuggingForeground" = palette.neutral-1000;
     "statusBar.focusBorder" = palette.blue;
     "statusBar.foreground" = palette.neutral-0;
+    "statusBar.inactiveBackground" = palette.neutral-1000;
     "statusBar.noFolderBackground" = palette.neutral-1000;
     "statusBar.noFolderForeground" = palette.neutral-200;
 

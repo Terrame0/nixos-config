@@ -5,6 +5,7 @@
 builtins.foldl' (
   attrs-acc: host: let
     pkgs = import inputs.nixpkgs {inherit (host) system;};
+    pkgs-compat = import inputs.nixpkgs-compat {inherit (host) system;};
     pkgs-unstable = import inputs.nixpkgs-unstable {inherit (host) system;};
     inherit (pkgs) lib;
     sundry = import inputs.sundry-flake {
@@ -28,6 +29,7 @@ builtins.foldl' (
     meta-args = {
       inherit host inputs root;
       inherit pkgs pkgs-unstable;
+      inherit pkgs-compat;
       inherit sundry lib;
       inherit design-tokens;
       flake-file-tree =

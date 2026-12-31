@@ -22,8 +22,14 @@
       }
       {
         domain_suffix =
-          config.vpn.domain-list
-          ++ config.home-manager.users.${host.username}.vpn.domain-list;
+          config.vpn.blacklist
+          ++ config.home-manager.users.${host.username}.vpn.blacklist;
+        outbound = "direct";
+      }
+      {
+        domain_suffix =
+          config.vpn.whitelist
+          ++ config.home-manager.users.${host.username}.vpn.whitelist;
         outbound = "proxy";
       }
       {

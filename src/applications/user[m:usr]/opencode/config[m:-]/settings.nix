@@ -1,6 +1,8 @@
 {osConfig, ...}: {
   autoupdate = false;
+  compaction.auto = false;
   model = "deepseek/deepseek-flash";
+  plugins = ["@log0u7/opencode-mesh@latest"];
   provider = {
     deepseek = {
       npm = "@ai-sdk/anthropic";

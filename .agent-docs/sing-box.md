@@ -9,6 +9,8 @@ On each `systemd.services.sing-box` start:
 1. `ExecStartPre` runs the updater script (see below).
 2. `ExecStart` launches `sing-box run -c /run/sing-box/config.json`.
 
+The unit sets `stopIfChanged = false`, so a rebuild restarts the service through the restart path and picks up the new configuration (see [gotchas.md](gotchas.md)).
+
 Paths:
 
 | Path | Purpose |
@@ -34,11 +36,10 @@ The two `sing-box check` calls split failures deliberately: a broken **skeleton*
 
 ## Config skeleton
 
-The skeleton is assembled from parts in [config[m:-]/sing-box-config/](../src/network%5Bm:sys%5D/sing-box/config%5Bm:-%5D/sing-box-config/):
+The skeleton is assembled from parts in [config[m:-]/sing-box-config/](../src/network%5Bm:sys%5D/sing-box/config%5Bm:-%5D/sing-box-config/): [service.nix](../src/network%5Bm:sys%5D/sing-box/service.nix) collapses that subtree, merges the parts with `sundry.attrs.merge.recursive.no-collision`, and serialises the result with `pkgs.formats.json`.
 
 | File | Content |
 |---|---|
-| `default.nix` | Merges all parts into a single JSON derivation |
 | `dns.nix` | DNS settings |
 | `inbounds.nix` | Inbound listeners |
 | `outbounds.nix` | Outbound definitions: `proxy` (manual selector, what route/dns point at), `auto-selector` (urltest placeholder), `direct`, and `dummy` (a placeholder node the two selectors reference so the bare skeleton passes `sing-box check`; the updater strips it when it merges in real nodes) |
@@ -47,15 +48,15 @@ The skeleton is assembled from parts in [config[m:-]/sing-box-config/](../src/ne
 
 ## Proxied domains
 
-`route.nix` proxies every suffix collected under the `vpn.domain-list` option. The option is declared twice, once per module system:
+`route.nix` proxies every suffix collected under the `vpn.domain-list` option and routes every suffix under `vpn.blacklist` directly, with the blacklist rule placed before the proxy rule. Both options are declared twice, once per module system:
 
 | File | System | Role |
 |---|---|---|
-| `options.nix` | NixOS | declares the system-side option |
-| `home-options[m:usr].nix` | Home Manager | declares the user-side option |
-| `domains.nix` | NixOS | the unowned remainder |
+| `options.nix` | NixOS | declares the system-side options |
+| `home-options[m:usr].nix` | Home Manager | declares the user-side options |
+| `domains.nix` | NixOS | the unowned remainder of both lists |
 
-Because NixOS and Home Manager are separate module systems, the two lists do not merge automatically. `route.nix` unions them explicitly: `config.vpn.domain-list` (system) plus `config.home-manager.users.${host.username}.vpn.domain-list` (user).
+Because NixOS and Home Manager are separate module systems, the two lists do not merge automatically. `route.nix` unions each pair explicitly: `config.vpn.domain-list` (system) plus `config.home-manager.users.${host.username}.vpn.domain-list` (user), and likewise for `vpn.blacklist`.
 
 A feature module declares the suffixes it needs, rather than the sing-box skeleton learning which app a domain belongs to. Domains with a clear owning module live there; `domains.nix` keeps only the orphans.
 
@@ -66,14 +67,14 @@ A feature module declares the suffixes it needs, rather than the sing-box skelet
 | [network/searx/service.nix](../src/network%5Bm:sys%5D/searx%5Bx%5D/service.nix) | `searx.space` |
 | [applications/user/prismlauncher.nix](../src/applications/user%5Bm:usr%5D/prismlauncher.nix) | Minecraft (`minecraft.net`, `modrinth.com`, `curseforge.com`) |
 | [applications/user/qbittorrent.nix](../src/applications/user%5Bm:usr%5D/qbittorrent.nix) | torrent trackers |
-| [applications/user/lutris.nix](../src/applications/user%5Bm:usr%5D/lutris.nix) | `lutris.net`, its CDN |
+| [applications/user/lutris.nix](../src/applications/user%5Bm:usr%5D/lutris.nix) | `lutris.net`, its CDN, `libretro.com` (the libretro buildbot is Cloudflare-hosted and stalls on a direct connection) |
 | [applications/user/mpv/program.nix](../src/applications/user%5Bm:usr%5D/mpv/program.nix) | `mpv.io` |
 | [shell/starship.nix](../src/shell%5Bm:usr%5D/starship.nix) | `starship.rs` |
 | [applications/user/opencode/program.nix](../src/applications/user%5Bm:usr%5D/opencode/program.nix) | `deepseek.com` |
 
 Binary caches are deliberately **not** proxied: they resolve and transfer directly, and routing a rebuild through a dead tunnel turns it into a 25-minute stall per narinfo. GitHub is proxied (see [git.nix](../src/shell%5Bm:usr%5D/git.nix)) because `githubusercontent.com` is unreachable otherwise. The cache exception is `watersucks.cachix.org` in [nix.nix](../src/nixos/system%5Bm:sys%5D/nix.nix) — Cloudflare's IPv4 edges for that name flap on this line and sing-box picks whichever address comes back first, so it is routed through the proxy instead.
 
-The remainder in [domains.nix](../src/network%5Bm:sys%5D/sing-box/domains.nix) is grouped by comment: trove, frontier, epic, misc — none of which has a dedicated module.
+The remainder in [domains.nix](../src/network%5Bm:sys%5D/sing-box/domains.nix) is grouped by comment: trove, frontier, epic, misc — none of which has a dedicated module. Exceptions inside a proxied suffix go into `vpn.blacklist`. `irc.warframe.com` (Warframe chat) is blacklisted: TLS through the proxy hangs with no response, while the direct connection works. The rest of `warframe.com` stays proxied because `api.warframe.com` is unreachable directly.
 
 ## Outbound selection
 

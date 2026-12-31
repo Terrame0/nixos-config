@@ -49,7 +49,7 @@ native-repr = value: {
 };
 ```
 
-A color's native value is the full 8-digit `#rrggbbaa`; a consumer that wants an opaque 6-digit hex — or must append its own alpha, as VS Code does — slices the base with `sundry.str.slice color [7]`. The assembly does not pre-slice, so `native-tokens.palette.blue` stays `#7aa6daff` and each consumer decides.
+A color's native value is an attrset of named hex representations: every 3- and 4-channel permutation of the `rr`/`gg`/`bb`/`aa` channel pairs, with and without a leading `#`. For example, `native-tokens.palette.blue."#rrggbb"` is `"#7aa6da"`, `native-tokens.palette.blue.rrggbbaa` is `"7aa6daff"`, and QML's ARGB ordering is available as `#aarrggbb`. Consumers pick the representation they need instead of slicing strings.
 
 The tag makes the partials indistinguishable from any other `[dot]` subtree downstream. [`meta/system-assembly/each-host.nix`](../meta/system-assembly/each-host.nix) merges `partials-file-tree` into `flake-file-tree`, so the dotfile pipeline picks them up without special-casing them. `resolve-tags` runs on the partials tree exactly once, in the assembly — see [gotchas.md](gotchas.md).
 

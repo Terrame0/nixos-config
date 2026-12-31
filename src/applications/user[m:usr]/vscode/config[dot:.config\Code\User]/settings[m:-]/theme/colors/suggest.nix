@@ -1,9 +1,5 @@
-{
-  design-tokens,
-  sundry,
-  ...
-}: let
-  palette = builtins.mapAttrs (_: color: sundry.str.slice [7] color) design-tokens.palette;
+{design-tokens, ...}: let
+  palette = builtins.mapAttrs (_: color: color."#rrggbb") design-tokens.palette;
 in {
   "workbench.colorCustomizations" = {
     "editorSuggestWidget.background" = palette.neutral-1000;
@@ -16,7 +12,6 @@ in {
     "suggestWidget.background" = palette.neutral-1000;
     "suggestWidget.border" = palette.neutral-800;
     "suggestWidget.detailForeground" = palette.neutral-0;
-    "suggestWidget.documentationFontSize" = 12;
     "suggestWidget.foreground" = palette.neutral-0;
     "suggestWidget.highlightForeground" = palette.green;
     "suggestWidget.selectedBackground" = palette.neutral-600;

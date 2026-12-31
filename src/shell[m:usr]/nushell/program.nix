@@ -1,7 +1,7 @@
 args @ {
   lib,
   sundry,
-  pkgs,
+  pkgs-unstable,
   root,
   flake-file-tree,
   ...
@@ -12,9 +12,8 @@ args @ {
   };
   programs.nushell = {
     enable = true;
-    environmentVariables = {
-      LS_COLORS = "rs=0:fi=0:di=36:ln=34:mh=36:pi=33:so=35:bd=33:cd=33:or=31:mi=31:su=31:sg=33:ca=31:tw=36:ow=36:st=36:ex=32";
-    };
+    package = pkgs-unstable.nushell;
+    loadSessionVariables = false;
     settings = lib.pipe flake-file-tree [
       (sundry.vfs.tree.get-relative-to root ./config)
       (sundry.vfs.tree.filter (path: file: sundry.vfs.path.get.ext path == "nix"))
@@ -27,12 +26,5 @@ args @ {
         ^stty susp '^Z'
       }
     '';
-    plugins = with pkgs.nushellPlugins; [
-      formats
-      gstat
-      polars
-      skim
-      # units # -- still broken :(
-    ];
   };
 }

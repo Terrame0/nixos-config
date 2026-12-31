@@ -8,7 +8,7 @@
     to-rgba = lib.flip lib.pipe [
       (color: offset: lib.substring (offset * 2 + 1) 2 color)
       (lib.forEach (sundry.range [4]))
-      (sundry.list.zip-to-attrs ["r" "g" "b" "a"])
+      (sundry.list.zip-to-attrs ["rr" "gg" "bb" "aa"])
     ];
   in
     mk-type {
@@ -16,15 +16,36 @@
       value-check = value:
         lib.isString value
         && lib.match "#[0-9a-fA-F]{8}" value != null;
+      native-repr = value:
+        lib.pipe value [
+          to-rgba
+          lib.attrsToList
+          (components:
+            lib.concatMap
+            (n: sundry.list.permutations n components) [3 4])
+          (sundry.list.product [
+            (lib.attrsToList {"" = "";})
+            (lib.attrsToList {"#" = "#";})
+          ])
+          (map lib.concatLists)
+          (map (lib.foldl (acc: attrs: {
+              name = acc.name + attrs.name;
+              value = acc.value + attrs.value;
+            }) {
+              name = "";
+              value = "";
+            }))
+          lib.listToAttrs
+        ];
       consumer-repr = value: let
         rgba = to-rgba value;
-        inherit (rgba) r g b a;
+        inherit (rgba) rr gg bb aa;
       in {
-        css = "#${sundry.str.join [r g b a]}";
-        scss = "#${sundry.str.join [r g b a]}";
-        qml = "\"#${sundry.str.join [a r g b]}\""; # -- ordering matters!
-        lua = "\"#${sundry.str.join [r g b a]}\"";
-        rasi = "#${sundry.str.join [r g b a]}";
+        css = "#${sundry.str.join [rr gg bb aa]}";
+        scss = "#${sundry.str.join [rr gg bb aa]}";
+        qml = "\"#${sundry.str.join [aa rr gg bb]}\""; # -- ordering matters!
+        lua = "\"#${sundry.str.join [rr gg bb aa]}\"";
+        rasi = "#${sundry.str.join [rr gg bb aa]}";
       };
     };
 }

@@ -1,5 +1,5 @@
 {...}: {
-  vpn.domain-list = ["starship.rs"];
+  vpn.whitelist = ["starship.rs"];
   programs.starship = {
     enable = true;
     enableZshIntegration = true;

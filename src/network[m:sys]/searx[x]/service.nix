@@ -6,7 +6,7 @@ args @ {
   flake-file-tree,
   ...
 }: {
-  vpn.domain-list = ["searx.space"];
+  vpn.whitelist = ["searx.space"];
   services.searx = {
     enable = true;
     environmentFile = config.sops.secrets."searx/secret".path;

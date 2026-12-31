@@ -1,6 +1,6 @@
 {
   lib,
-  pkgs,
+  pkgs-unstable,
   ...
 }: {
   # -- ui
@@ -16,9 +16,9 @@
   "keyboard.dispatch" = "keyCode";
 
   # -- system
-  "terminal.external.linuxExec" = "kitty";
+  "terminal.external.linuxExec" = "foot";
   "terminal.integrated.profiles.linux" = {
-    Nushell.path = lib.getExe pkgs.nushell;
+    Nushell.path = lib.getExe pkgs-unstable.nushell;
   };
   "terminal.integrated.defaultProfile.linux" = "Nushell";
   "terminal.integrated.automationProfile.linux" = {
@@ -29,11 +29,12 @@
   # -- updates
   "update.mode" = "none";
   "update.showReleaseNotes" = false;
-  "extensions.autoUpdate" = false;
+  "extensions.autoUpdate" = "off";
   "extensions.autoCheckUpdates" = false;
 
   # -- misc
   "telemetry.telemetryLevel" = "off";
   "chat.disableAIFeatures" = true;
   "extensions.ignoreRecommendations" = true;
+  "editor.unicodeHighlight.ambiguousCharacters" = false;
 }

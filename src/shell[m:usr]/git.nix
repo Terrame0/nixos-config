@@ -1,5 +1,5 @@
 {osConfig, ...}: {
-  vpn.domain-list = [
+  vpn.whitelist = [
     "github.com"
     "api.github.com"
     "githubassets.com"

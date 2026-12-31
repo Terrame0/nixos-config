@@ -1,5 +1,5 @@
 {pkgs, ...}: {
-  vpn.domain-list = [
+  vpn.whitelist = [
     "downloadtorrentfile.com"
     "rutracker.org"
     "rutracker.net"

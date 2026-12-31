@@ -40,5 +40,6 @@ in
     (sundry.attrs.collapse (path: value: line-fn (name-fn path) value))
     (sundry.str.join-with "\n")
     body-fn
-    (sundry.vfs.file.from-text file-path)
+    sundry.vfs.file.from-text
+    (sundry.vfs.tree.place file-path)
   ]

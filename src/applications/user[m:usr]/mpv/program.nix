@@ -1,5 +1,5 @@
 {pkgs, ...}: {
-  vpn.domain-list = ["mpv.io"];
+  vpn.whitelist = ["mpv.io"];
   programs.mpv = {
     enable = true;
     scripts = with pkgs.mpvScripts; [

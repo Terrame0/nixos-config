@@ -1,13 +1,16 @@
-{pkgs, ...}: {
+{
+  pkgs,
+  pkgs-compat,
+  ...
+}: {
   home.packages = with pkgs; [
     # freecad
-    # lazarus-qt6
     # rawtherapee
     # inkscape
+    pkgs-compat.lazarus-qt6
     pcsx2
     eog
     gedit
-    onlyoffice-desktopeditors
     baobab
     pinta
     aria2
